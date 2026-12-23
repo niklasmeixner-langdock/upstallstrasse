@@ -43,6 +43,12 @@ h2{font-size:26px;font-weight:600;line-height:1.2;letter-spacing:-.015em}
 dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
 dl div:last-child{border-bottom:1px solid var(--line)}
 dt{color:var(--soft)}dd{font-weight:500}
+#ask{margin-top:20px}
+.cta{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;background:var(--ink);color:#fff;font-weight:600;text-decoration:none;transition:background-color .15s}
+.cta:hover{background:#333d40}
+#ask p{margin-top:8px;font-size:13px;color:var(--soft)}
+#ask p button{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+#unit{overflow-y:auto}
 .pager{display:flex;gap:8px;margin-top:20px}
 .pager button{flex:1;height:42px;border:1px solid #cbd2d2;border-radius:8px;font-weight:500;transition:background-color .15s}
 .pager button:hover{background:var(--wash)}.pager button:active{background:var(--line)}
@@ -67,6 +73,7 @@ canvas.on{opacity:1}canvas.hit{cursor:pointer}canvas.drag{cursor:grabbing}canvas
  .filter button{height:40px}#list button{height:44px}
  footer{margin:0 -18px;padding:8px 18px 10px}
  .picked header{display:none}.back{height:32px}.head{margin:4px 0 10px}h2{font-size:22px}
+ .picked #side{max-height:58dvh}#ask{margin-top:12px}
  dl div{padding:7px 0}.pager{margin:12px 0}.pager button{height:44px}
  #dock{right:12px;bottom:12px}#dock button{height:42px}
 }

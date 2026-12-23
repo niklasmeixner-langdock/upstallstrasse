@@ -35,12 +35,8 @@ export function buildOverlay() {
     label.renderOrder = 4; label.position.set(xm, b.roofY(zm) + off + .08, zm);
     label.userData.slope = Math.atan2(b.roofY(z1) - b.roofY(z0), z1 - z0);
     const g = new THREE.Group(); g.add(cap, edge, label); b.group.add(g);
-    // Grundfläche für die Ansicht ohne Dach
-    const tile = new THREE.Mesh(box(x0 + .06, x1 - .06, z0 + .06, z1 - .06, .005, .03), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, roughness: .8, depthWrite: false }));
-    tile.receiveShadow = true; tile.visible = false; b.group.add(tile);
-    const floorNo = new THREE.Mesh(numberPlane(u, 3.1), label.material.clone()); floorNo.renderOrder = 4; floorNo.position.set(xm, .8, zm); floorNo.userData.slope = 0; b.group.add(floorNo);
-    u.view = { g, cap, edge, label, tile, floorNo, k: 0, lift: 0 };
-    cap.userData.unit = tile.userData.unit = u;
+    u.view = { g, cap, edge, label, k: 0, lift: 0 };
+    cap.userData.unit = u;
     if (u.gate !== null) {
       const f = u.front, d = u.dir;
       // Torlicht: Statusleiste über dem Tor
@@ -60,7 +56,7 @@ export function buildOverlay() {
 export function paint(u) {
   const c = new THREE.Color(COLOR[u.status]), v = u.view;
   v.cap.material.color.copy(c); v.cap.material.emissive.copy(c).multiplyScalar(.05);
-  v.edge.material.color.set('#ffffff'); v.tile.material.color.copy(c);
+  v.edge.material.color.set('#ffffff');
   v.lamp?.material.color.copy(c);
 }
 const tilt = new THREE.Quaternion(), turn = new THREE.Quaternion(), e = new THREE.Euler();
@@ -70,7 +66,7 @@ export function faceLabels(camera) {
   const m = camera.matrixWorld.elements, ux = m[4], uz = m[6], above = m[9] > .97;
   const turnZ = above && Math.abs(ux) > Math.abs(uz) ? (ux > 0 ? -Math.PI / 2 : Math.PI / 2) : uz < 0 ? 0 : Math.PI;
   if (turnZ === last) return; last = turnZ;
-  for (const u of units) for (const l of [u.view.label, u.view.floorNo]) {
+  for (const u of units) { const l = u.view.label;
     tilt.setFromEuler(e.set(-l.userData.slope, 0, 0)); turn.setFromEuler(e.set(-Math.PI / 2, 0, turnZ));
     l.quaternion.copy(tilt).multiply(turn);
   }

@@ -5,7 +5,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { N8AOPass } from 'n8ao';
 import './style.css';
 import { units, GATE_H } from './plan.js';
-import { M, cut } from './materials.js';
+import { M } from './materials.js';
 import { buildBuildings, setGate } from './buildings.js';
 import { buildOverlay, faceLabels } from './overlay.js';
 import { buildMap, drawMap, showUnit, showTip, moveTip } from './hud.js';
@@ -59,8 +59,8 @@ function tween(ms, step, delay = 0, done) {
 }
 const ease = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out = (t) => 1 - Math.pow(1 - t, 4);
 
-const state = { status: true, roof: true, top: false, sel: null, hover: null, roofK: 1, focus: 0, filter: null };
-let roofs, neighbours;
+const state = { top: false, sel: null, hover: null, focus: 0, filter: null };
+let neighbours;
 
 function home() { // Abstand so, dass das Grundstück in jedes Format passt
   const k = Math.max(1, 1.62 / camera.aspect);
@@ -84,13 +84,12 @@ function flyTo({ p, t }, ms = 1500, fov = 26) {
 }
 
 function look(u) { // Darstellung einer Einheit aus dem Zustand ableiten
-  const v = u.view, on = state.status ? v.k : 0, hot = state.hover === u || state.sel === u, r = state.roofK;
+  const v = u.view, on = v.k, hot = state.hover === u || state.sel === u;
   const pass = !state.filter || state.filter === u.status ? 1 : .1, seen = (1 - state.focus) * pass;
-  v.cap.material.opacity = on * r * (hot ? 1 : u.status === 'free' ? .94 : .8) * seen;
-  v.edge.material.opacity = on * r * (hot ? 1 : .55) * seen; v.label.material.opacity = on * r * .96 * seen;
-  v.g.visible = on * r * seen > .01; v.g.position.y = v.lift;
-  v.tile.visible = v.floorNo.visible = r < .99 && state.status; v.tile.material.opacity = (1 - r) * (hot ? 1 : .9) * on * pass; v.floorNo.material.opacity = (1 - r) * on * pass;
-  if (v.lamp) { v.lamp.visible = on * r > .01; v.lamp.material.opacity = on * r * pass; u.numberMesh.visible = r > .5; }
+  v.cap.material.opacity = on * (hot ? 1 : u.status === 'free' ? .94 : .8) * seen;
+  v.edge.material.opacity = on * (hot ? 1 : .55) * seen; v.label.material.opacity = on * .96 * seen;
+  v.g.visible = on * seen > .01; v.g.position.y = v.lift;
+  if (v.lamp) { v.lamp.visible = on > .01; v.lamp.material.opacity = on * pass; }
 }
 const lookAll = () => { units.forEach(look); invalidate(); };
 
@@ -106,9 +105,11 @@ function gate(u, to) {
   if (u.gate === null) return; const from = u.open; u.gt?.stop();
   u.gt = tween(1700, (k) => { setGate(u, from + (to - from) * ease(k)); look(u); renderer.shadowMap.needsUpdate = true; }, to ? 700 : 0);
 }
+const setTop = (on) => { state.top = on; $('t-top').setAttribute('aria-pressed', on); };
 let lampTw, focusTw;
 function select(u) {
   if (u === state.sel) return;
+  if (u) setTop(false); // Nahansicht: „Von oben“ ist dann nicht mehr aktiv
   if (state.sel?.status === 'free') gate(state.sel, 0);
   state.sel = u; setHover(null); showUnit(u); drawMap(state); lampTw?.stop();
   if (u) {
@@ -123,24 +124,12 @@ function select(u) {
   const f0 = state.focus, f1 = u ? 1 : 0; focusTw?.stop(); focusTw = tween(700, (k) => { state.focus = f0 + (f1 - f0) * k; lookAll(); }, u ? 500 : 700);
 }
 
-let roofTw;
-function setRoof(on) {
-  state.roof = on; $('t-roof').setAttribute('aria-pressed', on); const from = state.roofK, to = on ? 1 : 0; roofTw?.stop();
-  M.roof.transparent = true; M.roof.needsUpdate = true;
-  roofTw = tween(1100, (k) => {
-    const v = state.roofK = from + (to - from) * k;
-    roofs.forEach((r) => { r.position.y = (1 - ease(v)) * 6; r.visible = v > .01; r.children.forEach((m) => { m.castShadow = v > .55; if (m.material === M.dark) m.visible = v > .4; }); });
-    cut.value = .7 + 5 * ease(v) + (v === 1 ? 14 : 0);
-    M.roof.opacity = Math.min(1, v * 1.6); renderer.shadowMap.needsUpdate = true; lookAll();
-  }, 0, () => { M.roof.transparent = state.roofK < 1; M.roof.needsUpdate = true; });
-}
-
 // Zeiger und Tastatur
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
 function pick(e) {
   const r = canvas.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera);
   let best = null, dist = 1e9;
-  for (const u of units) if (!state.filter || u.status === state.filter) for (const m of [state.roof ? u.view.cap : u.view.tile, u.view.hit]) { const h = m && ray.intersectObject(m, false)[0]; if (h && h.distance < dist) { dist = h.distance; best = u; } }
+  for (const u of units) if (!state.filter || u.status === state.filter) for (const m of [u.view.cap, u.view.hit]) { const h = m && ray.intersectObject(m, false)[0]; if (h && h.distance < dist) { dist = h.distance; best = u; } }
   return best;
 }
 canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; canvas.classList.add('drag'); fly?.stop(); });
@@ -173,9 +162,7 @@ function setFilter(s) {
 $('u-prev').onclick = () => step(-1); $('u-next').onclick = () => step(1);
 $('f-all').onclick = () => setFilter(null); $('f-free').onclick = () => setFilter('free'); $('f-taken').onclick = () => setFilter('taken');
 $('u-close').onclick = () => select(null);
-$('t-status').onclick = (e) => { state.status = !state.status; e.currentTarget.setAttribute('aria-pressed', state.status); lookAll(); };
-$('t-roof').onclick = () => setRoof(!state.roof);
-$('t-top').onclick = (e) => { state.top = !state.top; e.currentTarget.setAttribute('aria-pressed', state.top); if (state.sel) select(null); else flyTo(home(), 1400); };
+$('t-top').onclick = () => { setTop(!state.top); if (state.sel) select(null); else flyTo(home(), 1400); };
 controls.addEventListener('change', () => invalidate());
 
 function resize() {
@@ -197,7 +184,7 @@ function frame(now) {
   M.context.opacity = 1 - behind; neighbours.visible = behind < .98;
   if (state.hover) {
     const u = state.hover, near = state.focus > .5 && u.gate !== null, z = near ? u.front : u.front + u.dir * u.depth / 2;
-    tipAt.set(near ? -u.gate : -(u.s0 + u.s1) / 2, near ? GATE_H + .3 : state.roof ? u.b.roofY(z) + .6 + u.view.lift : .5, z); u.b.group.localToWorld(tipAt).project(camera);
+    tipAt.set(near ? -u.gate : -(u.s0 + u.s1) / 2, near ? GATE_H + .3 : u.b.roofY(z) + .6 + u.view.lift, z); u.b.group.localToWorld(tipAt).project(camera);
     moveTip((tipAt.x + 1) / 2 * stage.clientWidth, (1 - tipAt.y) / 2 * stage.clientHeight);
   }
   composer.render();
@@ -205,7 +192,7 @@ function frame(now) {
 
 async function start() {
   await Promise.all(['700 108px "Hanken Grotesk Variable"'].map((f) => document.fonts.load(f)));
-  ({ roofs } = buildBuildings(scene)); buildOverlay(); ({ neighbours } = buildSite(scene));
+  buildBuildings(scene); buildOverlay(); ({ neighbours } = buildSite(scene));
   buildMap({ hover: setHover, select }); drawMap(state);
 
   composer = new EffectComposer(renderer);

@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { R1, R2, units, EAVE, GATE_H, GATE_W, BAY, EDGE } from './plan.js';
 import { box, Batch } from './geo.js';
-import { M, cutDepth } from './materials.js';
+import { M } from './materials.js';
 
 // Lokales Gebäudesystem: x läuft von 0 (Nordkante) nach -Länge (Süden), z von der Westfront nach Osten.
 const T = .14, PANELS = 7, PH = GATE_H / PANELS;
 
 export function buildBuildings(scene) {
-  const roofs = [];
   for (const b of [R1, R2]) {
     const g = (b.group = new THREE.Group());
     g.position.set(b.origin[0], 0, b.origin[1]); g.rotation.y = b.rot; scene.add(g);
@@ -59,7 +58,7 @@ export function buildBuildings(scene) {
       else gable(x - h, x + h, T, (i <= 5 ? b.shallow : b.depth) - T, mat);
     }
     if (b === R1) w.add(M.inner, box(-L + T, -T, 8.15 - T / 2, 8.15 + T / 2, 0, 5.4));
-    w.into(g); g.children.forEach((m) => (m.customDepthMaterial = cutDepth));
+    w.into(g);
 
     // Dach
     const ry1 = (z) => b.roofY(z) + .11, ov = .06;
@@ -75,10 +74,9 @@ export function buildBuildings(scene) {
       verge(0, .08, -ov, b.shallow); verge(-L - .08, -L, -ov, b.depth); verge(-b.step, -b.step + .08, b.shallow, b.depth + .08);
       verge(-b.step, .08, b.shallow, b.shallow + .08); verge(-L - .08, -b.step + .08, b.depth, b.depth + .08);
     }
-    const rg = new THREE.Group(); r.into(rg); g.add(rg); roofs.push(rg);
+    const rg = new THREE.Group(); r.into(rg); g.add(rg);
   }
   buildGates();
-  return { roofs };
 }
 
 function buildGates() {
@@ -87,7 +85,7 @@ function buildGates() {
   for (const b of [R1, R2]) {
     const us = units.filter((u) => u.b === b && u.gate !== null);
     const im = new THREE.InstancedMesh(geo, M.gate, us.length * PANELS);
-    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.customDepthMaterial = cutDepth; b.group.add(im);
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; b.group.add(im);
     us.forEach((u, k) => { u.gateMesh = im; u.gateBase = k * PANELS; setGate(u, 0); });
   }
 }

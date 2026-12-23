@@ -114,22 +114,3 @@ export const M = {
   crown: S({ color: '#a9b3aa', roughness: 1, transparent: true, opacity: .6, depthWrite: false }),
   tyre: S({ color: '#7c8486', roughness: .9 }),
 };
-
-// Schnittansicht: alles oberhalb von cut wird auf die Schnitthöhe gedrückt, die Wände bleiben massiv.
-export const cut = { value: 20 };
-const cuttable = (m) => {
-  m.onBeforeCompile = (s) => {
-    s.uniforms.uCut = cut;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uCut;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        transformed.y = min(transformed.y, uCut - instanceMatrix[3][1]);
-      #else
-        transformed.y = min(transformed.y, uCut);
-      #endif`);
-  };
-  m.customProgramCacheKey = () => 'cut';
-  return m;
-};
-['sheet', 'dark', 'gate', 'inner', 'fire', 'door', 'glass'].forEach((k) => cuttable(M[k]));
-export const cutDepth = cuttable(new THREE.MeshDepthMaterial());
