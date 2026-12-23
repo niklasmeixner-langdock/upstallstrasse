@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Upstallstraße – Lagereinheiten in Brandenburg an der Havel</title>
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1>Upstallstraße</h1>
+    <p>Lagereinheiten in Brandenburg an der Havel</p>
+  </header>
+  <svg id="map" viewBox="0 0 77.6 33.4" aria-hidden="true"></svg>
+  <section id="browse" aria-label="Einheiten">
+    <div class="filter" role="group" aria-label="Nach Status filtern">
+      <button id="f-all" type="button" aria-pressed="true">Alle <b id="n-all"></b></button>
+      <button id="f-free" type="button" aria-pressed="false"><i class="free"></i>Frei <b id="n-free"></b></button>
+      <button id="f-taken" type="button" aria-pressed="false"><i class="taken"></i>Besetzt <b id="n-taken"></b></button>
+    </div>
+    <ul id="list"></ul>
+  </section>
+  <section id="unit" aria-live="polite" hidden>
+    <button id="u-close" class="back" type="button"><svg viewBox="0 0 20 20"><path d="M12 5 7 10l5 5"/></svg>Alle Einheiten</button>
+    <div class="head"><h2>Einheit <span id="u-no"></span></h2><span id="u-state"></span></div>
+    <dl>
+      <div><dt>Fläche</dt><dd id="u-area"></dd></div>
+      <div id="u-dimrow"><dt>Breite × Tiefe</dt><dd id="u-dim"></dd></div>
+      <div><dt>Zugang</dt><dd id="u-gate"></dd></div>
+    </dl>
+    <div class="pager">
+      <button id="u-prev" type="button">Vorherige</button>
+      <button id="u-next" type="button">Nächste</button>
+    </div>
+  </section>
+  <footer>Belegung: Beispieldaten</footer>
+</aside>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="Interaktives 3D-Modell der Lagerhallen. Ziehen dreht, Scrollen zoomt, Klicken wählt eine Einheit, Pfeiltasten blättern durch die Einheiten."></canvas>
+  <div id="tip" hidden><b></b><span></span></div>
+  <div id="dock" role="group" aria-label="Modellansicht">
+    <button id="t-status" type="button" aria-pressed="true">Belegung</button>
+    <button id="t-roof" type="button" aria-pressed="true">Dächer</button>
+    <button id="t-top" type="button" aria-pressed="false">Von oben</button>
+  </div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
